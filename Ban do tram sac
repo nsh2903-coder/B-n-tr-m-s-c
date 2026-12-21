@@ -246,7 +246,7 @@
                 <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-sm shrink-0"></i>
                 <div class="space-y-1">
                     <p class="font-bold">Bản đồ nền tải chậm hoặc bị chặn mạng</p>
-                    <p class="text-amber-800">Vui lòng nhấn biểu tượng lớp bản đồ ở góc trên bên phải để chuyển sang <strong>CartoDB Sáng</strong> hoặc <strong>Vệ tinh</strong>. Các marker trạm sạc vẫn hoạt động bình thường.</p>
+                    <p class="text-amber-800">Hệ thống đã tự chuyển sang lớp bản đồ dự phòng. Bạn có thể nhấn biểu tượng lớp ở góc trên bên phải để chọn <strong>Esri World Street Map</strong> hoặc <strong>Vệ tinh</strong>.</p>
                 </div>
                 <button onclick="document.getElementById('tileErrorBanner').classList.add('hidden')" class="text-amber-500 hover:text-amber-800 shrink-0" aria-label="Đóng">
                     <i class="fa-solid fa-xmark"></i>
@@ -379,9 +379,14 @@
                             <p class="font-semibold">Cấu trúc cột được hỗ trợ tự động:</p>
                             <p>Tên trạm sạc, Địa chỉ, Loại trụ sạc, Công suất, Đơn vị vận hành, Vĩ độ (Lat), Kinh độ (Lng)</p>
                         </div>
-                        <button onclick="downloadTemplateExcel()" class="shrink-0 px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-download"></i> Tải file mẫu
-                        </button>
+                        <div class="flex flex-wrap gap-1.5 shrink-0">
+                            <button onclick="downloadTemplateExcel()" class="px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-excel"></i> Mẫu Excel
+                            </button>
+                            <button onclick="downloadTemplateCSV()" class="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-csv"></i> Mẫu CSV
+                            </button>
+                        </div>
                     </div>
 
                     <label class="block border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50 hover:bg-emerald-50/40">
@@ -462,11 +467,11 @@
         // ============================================================
         const OPERATOR_STYLES = {
             "EV ONE": { color: "#10b981", abbr: "EO" },      // Xanh lá
-            "EBOOST": { color: "#3b82f6", abbr: "EB" },      // Xanh dương
+            "EBOOST": { color: "#2563eb", abbr: "EB" },      // Xanh dương
             "Rabbit EVC": { color: "#f97316", abbr: "RB" },  // Cam
-            "Charge+": { color: "#8b5cf6", abbr: "C+" },     // Tím
-            "eSky": { color: "#ec4899", abbr: "ES" },        // Đỏ hồng
-            "EVPower": { color: "#06b6d4", abbr: "EP" },     // Xanh ngọc
+            "Charge+": { color: "#7c3aed", abbr: "C+" },     // Tím
+            "eSky": { color: "#06b6d4", abbr: "ES" },        // Xanh ngọc
+            "EVPower": { color: "#ef4444", abbr: "EP" },     // Đỏ
             "Khác": { color: "#64748b", abbr: "?" }          // Xám
         };
 
@@ -479,7 +484,6 @@
             if (OPERATOR_STYLES[name]) {
                 return OPERATOR_STYLES[name];
             }
-            // Generate consistent color & abbr for new/custom operators
             let hash = 0;
             for (let i = 0; i < name.length; i++) {
                 hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -495,7 +499,7 @@
         }
 
         // ============================================================
-        // 2. DỮ LIỆU MẪU BAN ĐẦU (~10 trạm tại TP.HCM)
+        // 2. DỮ LIỆU MẪU BAN ĐẦU (12 trạm sạc thực tế tại TP.HCM)
         // ============================================================
         const DEFAULT_STATIONS = [
             {
@@ -664,7 +668,7 @@
 
             L.control.zoom({ position: "topright" }).addTo(map);
 
-            // Các lớp bản đồ nền miễn phí, KHÔNG cần API Key
+            // 4 lớp bản đồ nền mã nguồn mở miễn phí, KHÔNG cần API Key
             const cartoVoyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
                 subdomains: "abcd",
@@ -721,10 +725,10 @@
                 }
             }, 3000);
 
-            // Mặc định dùng CartoDB Voyager (sáng đẹp, không cần API Key)
+            // Mặc định dùng CartoDB Voyager
             cartoVoyager.addTo(map);
 
-            // Nút chuyển đổi lớp bản đồ trực quan ở góc trên bên phải
+            // Nút chuyển đổi 4 lớp bản đồ trực quan ở góc trên bên phải
             L.control.layers({
                 "CartoDB Voyager (Mặc định)": cartoVoyager,
                 "OpenStreetMap Tiêu chuẩn": osmStandard,
@@ -734,7 +738,7 @@
 
             markersLayer = L.layerGroup().addTo(map);
 
-            // Gọi invalidateSize nhiều lần để đảm bảo bản đồ không bị xám hoặc lệch tile
+            // Gọi invalidateSize ở các mốc 100ms / 400ms / 1000ms để bản đồ luôn sắc nét
             [100, 400, 1000].forEach(delay => {
                 setTimeout(() => {
                     if (map) map.invalidateSize();
@@ -821,7 +825,7 @@
             saveStationsToStorage();
             refreshOperatorDropdown();
             applyFilters();
-            showToast("Đã khôi phục 10 trạm sạc mẫu tại TP.HCM", "info");
+            showToast("Đã khôi phục 12 trạm sạc mẫu tại TP.HCM", "info");
         }
 
         function clearAllData() {
@@ -847,20 +851,16 @@
             const powerRange = document.getElementById("filterPower").value;
 
             filteredStations = stations.filter(st => {
-                // Search keyword
                 if (keyword) {
                     const haystack = `${st.name} ${st.address} ${st.operator}`.toLowerCase();
                     if (!haystack.includes(keyword)) return false;
                 }
-                // Operator filter
                 if (operator !== "ALL" && st.operator !== operator) return false;
-                // Type filter (AC / DC)
                 if (currentTypeFilter !== "ALL") {
                     const t = (st.type || "").toUpperCase();
                     if (currentTypeFilter === "AC" && !t.includes("AC")) return false;
                     if (currentTypeFilter === "DC" && !t.includes("DC")) return false;
                 }
-                // Power filter
                 if (powerRange !== "ALL") {
                     const kw = parsePowerValue(st.power);
                     if (powerRange === "LOW" && kw > 22) return false;
@@ -1137,7 +1137,6 @@
             let lng = parseFloat(document.getElementById("inputLng").value);
 
             if (isNaN(lat) || isNaN(lng)) {
-                // Tự động sinh tọa độ ngẫu nhiên gần TP.HCM nếu để trống
                 lat = 10.7769 + (Math.random() - 0.5) * 0.08;
                 lng = 106.7009 + (Math.random() - 0.5) * 0.08;
             }
@@ -1207,7 +1206,6 @@
 
         function normalizeImportedRows(rows) {
             return rows.map((row, idx) => {
-                // Fuzzy match column headers in Vietnamese/English
                 const findVal = (keys) => {
                     for (const k of Object.keys(row)) {
                         const lk = k.toLowerCase().trim();
@@ -1229,7 +1227,6 @@
                 let lng = parseFloat(String(findVal(["kinh độ", "kinh do", "lng", "lon"])).replace(",", "."));
 
                 if (isNaN(lat) || isNaN(lng)) {
-                    // Generate random coordinate near HCMC if missing
                     lat = +(10.7769 + (Math.random() - 0.5) * 0.09).toFixed(6);
                     lng = +(106.7009 + (Math.random() - 0.5) * 0.09).toFixed(6);
                 }
@@ -1282,7 +1279,6 @@
                 return;
             }
 
-            // Convert standard Google Sheets URL to CSV export URL
             let csvUrl = urlInput;
             const match = urlInput.match(/\/d\/([a-zA-Z0-9-_]+)/);
             if (match && !urlInput.includes("output=csv") && !urlInput.includes("format=csv")) {
@@ -1349,8 +1345,8 @@
             closeImportModal();
         }
 
-        function downloadTemplateExcel() {
-            const templateData = [
+        function getTemplateData() {
+            return [
                 {
                     "Tên trạm sạc": "Trạm sạc mẫu EV ONE",
                     "Địa chỉ": "123 Nguyễn Huệ, Quận 1, TP.HCM",
@@ -1370,11 +1366,29 @@
                     "Kinh độ (Lng)": 106.6990
                 }
             ];
-            const ws = XLSX.utils.json_to_sheet(templateData);
+        }
+
+        function downloadTemplateExcel() {
+            const ws = XLSX.utils.json_to_sheet(getTemplateData());
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Mau_Tram_Sac");
             XLSX.writeFile(wb, "Mau_Danh_Sach_Tram_Sac_EV.xlsx");
             showToast("Đã tải xuống file Excel mẫu", "info");
+        }
+
+        function downloadTemplateCSV() {
+            const ws = XLSX.utils.json_to_sheet(getTemplateData());
+            const csv = "\uFEFF" + XLSX.utils.sheet_to_csv(ws);
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "Mau_Danh_Sach_Tram_Sac_EV.csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast("Đã tải xuống file CSV mẫu", "info");
         }
 
         function exportToExcel() {
